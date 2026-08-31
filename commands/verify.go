@@ -63,16 +63,21 @@ type VerifyCmd struct {
 	HttpClient *http.Client
 	// denyList is populated from ServerConfig after successful parsing
 	denyList policy.DenyList
+	// ServerConfig is populated after ReadFromServerConfig succeeds.
+	ServerConfig *config.ServerConfig
+	// ProvisionManager runs optional post-verify provisioning logic.
+	ProvisionManager *ProvisionManager
 }
 
 // NewVerifyCmd creates a new VerifyCmd instance with the provided arguments.
 func NewVerifyCmd(pktVerifier verifier.Verifier, checkPolicy PolicyEnforcerFunc, configPathArg string) *VerifyCmd {
 	fs := afero.NewOsFs()
 	return &VerifyCmd{
-		Fs:            fs,
-		PktVerifier:   pktVerifier,
-		CheckPolicy:   checkPolicy,
-		ConfigPathArg: configPathArg,
+		Fs:               fs,
+		PktVerifier:      pktVerifier,
+		CheckPolicy:      checkPolicy,
+		ConfigPathArg:    configPathArg,
+		ProvisionManager: NewProvisionManager(fs),
 		filePermChecker: files.PermsChecker{
 			Fs:        fs,
 			CmdRunner: files.ExecCmd,
@@ -128,6 +133,19 @@ func (v *VerifyCmd) AuthorizedKeysCommand(ctx context.Context, userArg string, t
 		if err := v.CheckPolicy(userArg, pkt, userInfo, certB64Arg, typArg, v.denyList, extraArgs); err != nil {
 			return "", err
 		} else { // Success!
+			if v.ServerConfig != nil {
+				claims, err := ClaimsFromPKToken(pkt, userArg)
+				if err != nil {
+					return "", err
+				}
+				if v.ProvisionManager == nil {
+					v.ProvisionManager = NewProvisionManager(v.Fs)
+				}
+				if err := v.ProvisionManager.Run(ctx, v.ServerConfig.Provision, claims); err != nil {
+					return "", err
+				}
+			}
+
 			// sshd expects the public key in the cert, not the cert itself. This
 			// public key is key of the CA that signs the cert, in our setting there
 			// is no CA.
@@ -174,6 +192,7 @@ func (v *VerifyCmd) ReadFromServerConfig() error {
 	if err != nil {
 		return fmt.Errorf("failed to parse config file: %w", err)
 	}
+	v.ServerConfig = serverConfig
 	v.denyList = policy.DenyList{
 		Emails: serverConfig.DenyEmails,
 		Users:  serverConfig.DenyUsers,

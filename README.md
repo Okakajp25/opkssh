@@ -121,6 +121,45 @@ This works because SSH sends the public key written by opkssh in `~/.ssh/id_ecds
 sftp root@example.com
 ```
 
+### Bastion JIT Provisioning (Linux)
+
+opkssh can now provision Linux users dynamically from verified OIDC claims during `opkssh verify`, so bastion operators do not need static `opkssh add` entries or PAM claim-bridge scripts.
+
+Set `provision.mode` in `/etc/opk/config.yml`:
+
+- `off` (default): provisioning disabled
+- `best_effort`: log warning on provisioning failure, but continue SSH auth
+- `required`: fail SSH auth when provisioning fails
+
+Minimal example:
+
+```yaml
+provision:
+  mode: required
+  trusted_issuer: https://auth.example.com
+  required_roles: [bastion-users]
+  admin_roles: [bastion-admins]
+  default_group: bastion-users
+  admin_group: sudo
+  username_prefix: opk_
+  hash_len: 12
+  audit_map_path: /var/lib/opkssh/user-map.csv
+  shell: /bin/bash
+  create_home: true
+```
+
+For manual provisioning (for testing or operational workflows), use:
+
+```bash
+sudo opkssh provision-user \
+  --issuer https://auth.example.com \
+  --sub 00u123abc456 \
+  --email alice@example.com \
+  --roles bastion-users,bastion-admins
+```
+
+See [docs/bastion-jit-provisioning.md](docs/bastion-jit-provisioning.md) for full setup, hook mode, failure handling, and migration guidance from PAM bridge scripts.
+
 ### Logging out
 
 To remove opkssh-generated SSH keys and certificates:

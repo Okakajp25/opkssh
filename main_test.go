@@ -215,6 +215,12 @@ func TestRun(t *testing.T) {
 			wantExit:   0,
 		},
 		{
+			name:       "Provision-user Help flag",
+			args:       []string{"opkssh", "provision-user", "--help"},
+			wantOutput: "Provision-user creates or updates a Linux account",
+			wantExit:   0,
+		},
+		{
 			name:       "Version flag",
 			args:       []string{"opkssh", "--version"},
 			wantOutput: "unversioned",
