@@ -31,19 +31,19 @@ type ServerConfig struct {
 }
 
 type ProvisionConfig struct {
-	Mode              string   `yaml:"mode"`
-	TrustedIssuer     string   `yaml:"trusted_issuer"`
-	RequiredRoles     []string `yaml:"required_roles"`
-	AdminRoles        []string `yaml:"admin_roles"`
-	DefaultGroup      string   `yaml:"default_group"`
-	AdminGroup        string   `yaml:"admin_group"`
-	UsernamePrefix    string   `yaml:"username_prefix"`
-	HashLen           int      `yaml:"hash_len"`
-	AuditMapPath      string   `yaml:"audit_map_path"`
-	Shell             string   `yaml:"shell"`
-	CreateHome        *bool    `yaml:"create_home"`
-	HookCommand       string   `yaml:"hook_command"`
-	HookArgs          []string `yaml:"hook_args"`
+	Mode           string   `yaml:"mode"`
+	TrustedIssuer  string   `yaml:"trusted_issuer"`
+	RequiredRoles  []string `yaml:"required_roles"`
+	AdminRoles     []string `yaml:"admin_roles"`
+	DefaultGroup   string   `yaml:"default_group"`
+	AdminGroup     string   `yaml:"admin_group"`
+	UsernamePrefix string   `yaml:"username_prefix"`
+	HashLen        int      `yaml:"hash_len"`
+	AuditMapPath   string   `yaml:"audit_map_path"`
+	Shell          string   `yaml:"shell"`
+	CreateHome     *bool    `yaml:"create_home"`
+	HookCommand    string   `yaml:"hook_command"`
+	HookArgs       []string `yaml:"hook_args"`
 }
 
 func NewServerConfig(c []byte) (*ServerConfig, error) {
@@ -61,34 +61,34 @@ func (c *ServerConfig) SetEnvVars() error {
 		if err := os.Setenv(k, v); err != nil {
 			return err
 		}
-
-		func (c *ProvisionConfig) ApplyDefaults() {
-			if c.Mode == "" {
-				c.Mode = "off"
-			}
-			if c.DefaultGroup == "" {
-				c.DefaultGroup = "bastion-users"
-			}
-			if c.AdminGroup == "" {
-				c.AdminGroup = "sudo"
-			}
-			if c.UsernamePrefix == "" {
-				c.UsernamePrefix = "opk_"
-			}
-			if c.HashLen == 0 {
-				c.HashLen = 12
-			}
-			if c.AuditMapPath == "" {
-				c.AuditMapPath = "/var/lib/opkssh/user-map.csv"
-			}
-			if c.Shell == "" {
-				c.Shell = "/bin/bash"
-			}
-			if c.CreateHome == nil {
-				createHome := true
-				c.CreateHome = &createHome
-			}
-		}
 	}
 	return nil
+}
+
+func (c *ProvisionConfig) ApplyDefaults() {
+	if c.Mode == "" {
+		c.Mode = "off"
+	}
+	if c.DefaultGroup == "" {
+		c.DefaultGroup = "bastion-users"
+	}
+	if c.AdminGroup == "" {
+		c.AdminGroup = "sudo"
+	}
+	if c.UsernamePrefix == "" {
+		c.UsernamePrefix = "opk_"
+	}
+	if c.HashLen == 0 {
+		c.HashLen = 12
+	}
+	if c.AuditMapPath == "" {
+		c.AuditMapPath = "/var/lib/opkssh/user-map.csv"
+	}
+	if c.Shell == "" {
+		c.Shell = "/bin/bash"
+	}
+	if c.CreateHome == nil {
+		createHome := true
+		c.CreateHome = &createHome
+	}
 }
