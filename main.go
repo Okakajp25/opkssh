@@ -279,6 +279,48 @@ You should not call this command directly. It is called by the opkssh verify com
 	rootCmd.AddCommand(readhomeCmd)
 
 	var serverConfigPathArg string
+	var provisionIssuerArg string
+	var provisionSubArg string
+	var provisionEmailArg string
+	var provisionPreferredUsernameArg string
+	var provisionRolesArg string
+	var provisionRequestedPrincipalArg string
+
+	provisionUserCmd := &cobra.Command{
+		SilenceUsage: true,
+		Use:          "provision-user",
+		Short:        "Provision a Linux bastion account from verified OIDC claims",
+		Long: `Provision-user creates or updates a Linux account based on verified OIDC claims.
+
+This command is intended to run on bastion hosts with elevated privileges.
+It validates issuer/roles against the opkssh server config and is idempotent.`,
+		Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			provision := commands.NewProvisionUserCmd(serverConfigPathArg)
+			provision.Issuer = provisionIssuerArg
+			provision.Subject = provisionSubArg
+			provision.Email = provisionEmailArg
+			provision.PreferredUser = provisionPreferredUsernameArg
+			provision.RolesCSV = provisionRolesArg
+			provision.Principal = provisionRequestedPrincipalArg
+			username, err := provision.Run(context.Background())
+			if err != nil {
+				return err
+			}
+			fmt.Fprintln(os.Stdout, username)
+			return nil
+		},
+	}
+	provisionUserCmd.Flags().StringVar(&provisionIssuerArg, "issuer", "", "Verified OIDC issuer claim")
+	provisionUserCmd.Flags().StringVar(&provisionSubArg, "sub", "", "Verified OIDC sub claim")
+	provisionUserCmd.Flags().StringVar(&provisionEmailArg, "email", "", "Verified OIDC email claim (optional)")
+	provisionUserCmd.Flags().StringVar(&provisionPreferredUsernameArg, "preferred-username", "", "Verified preferred_username claim (optional)")
+	provisionUserCmd.Flags().StringVar(&provisionRolesArg, "roles", "", "Verified roles claims as CSV (optional)")
+	provisionUserCmd.Flags().StringVar(&provisionRequestedPrincipalArg, "requested-principal", "", "Requested SSH principal (optional)")
+	defaultConfigPath := filepath.Join(policy.GetSystemConfigBasePath(), "config.yml")
+	provisionUserCmd.Flags().StringVar(&serverConfigPathArg, "config-path", defaultConfigPath, fmt.Sprintf("Path to the server config file. Default: %s", defaultConfigPath))
+	rootCmd.AddCommand(provisionUserCmd)
+
 	verifyCmd := &cobra.Command{
 		SilenceUsage: true,
 		Use:          "verify <principal> <cert> <key_type>",
@@ -373,7 +415,6 @@ Arguments:
 			}
 		},
 	}
-	defaultConfigPath := filepath.Join(policy.GetSystemConfigBasePath(), "config.yml")
 	verifyCmd.Flags().StringVar(&serverConfigPathArg, "config-path", defaultConfigPath, fmt.Sprintf("Path to the server config file. Default: %s", defaultConfigPath))
 	rootCmd.AddCommand(verifyCmd)
 

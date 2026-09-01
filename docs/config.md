@@ -89,6 +89,8 @@ It also supports a `deny_users` field. This field is a YAML array of strings, wh
 
 Both `deny_emails` and `deny_users` are evaluated before policy.
 
+It also supports a `provision` section for Linux bastion Just-In-Time user provisioning. See [bastion-jit-provisioning.md](bastion-jit-provisioning.md) for the full reference.
+
 ### Server config permissions
 
 The server config file requires the following permissions be set:
